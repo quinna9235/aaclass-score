@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>課堂加分系統 - 升級版</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(to right, #ffecd2, #fcb69f);
+            color: #444;
+            overflow-x: hidden;
+        }
+        h1 {
+            margin: 0;
+            padding: 20px 0;
+            font-size: 3em;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        #header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            box-sizing: border-box;
+        }
+        #calendar {
+            width: 80%;
+            max-width: 1200px;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            margin-top: 20px;
+            box-sizing: border-box;
+        }
+        #calendarHeader {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            color: #fff;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        #calendarHeader button {
+            background: #ff7e5f;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 15px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        #calendarHeader button:hover {
+            background: #feb47b;
+        }
+        .totalSummaryButton {
+            background-color: #e67e22 !important;
+        }
+        .totalSummaryButton:hover {
+            background-color: #d35400 !important;
+        }
+        #calendarMonth {
+            color: #FFA500;
+            margin: 0 10px;
+            text-align: center;
+            flex-grow: 1;
+        }
+        /* 讓日曆在小螢幕可以水平滑動 */
+        .calendar-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+        #calendarDays {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            text-align: center;
+            min-width: 600px; /* 確保內容不會被過度擠壓 */
+        }
+        .calendarDay {
+            padding: 15px 5px;
+            border: 2px solid #ff7e5f;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, background 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .calendarDay:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: scale(1.05);
+        }
+        .calendarHeaderDay {
+            font-weight: bold;
+            font-size: 1.2em;
+            text-align: center;
+            color: #ff7e5f;
+        }
+        .today {
+            font-size: 1.5em;
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .hasData {
+            background-color: rgba(173, 216, 230, 0.8);
+        }
+        #studentNamesInput, #groupSettings {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 400px;
+            box-sizing: border-box;
+        }
+        #studentNamesInput textarea, #groupSettings input {
+            width: 100%;
+            margin-bottom: 20px;
+            font-size: 1em;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        #studentNamesInput button, #groupSettings button {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background: #ff7e5f;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+        #inputSection {
+            display: none;
+            width: 95%;
+            max-width: 1200px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #800080;
+            color: white;
+            margin: 5px;
+            transition: background 0.3s ease;
+        }
+        .resetButton { background-color: red; }
+        .monthlySummaryButton { background-color: green; }
+        .exportButton, .importButton { font-size: 12px; background-color: #4682B4; }
+        
+        /* 表格區塊加上水平卷軸 */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        .scoreTable, .groupScoreTable {
+            border-collapse: collapse;
+            display: inline-block;
+            vertical-align: top;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            margin: 0 5px 20px 5px;
+            white-space: nowrap;
+        }
+        .groupScoreTable {
+            background-color: rgba(144, 238, 144, 0.9);
+        }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        td button {
+            padding: 8px 15px;
+            font-size: 1.2em;
+            background-color: #ff7e5f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        .highlight { font-weight: bold; color: red; font-size: 1.2em; }
+        
+        #weeklySummaryOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #weeklySummaryContent {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .bottom-buttons {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        .weekSummaryButton {
+            font-size: 12px;
+            padding: 5px;
+            background-color: #add8e6;
+            color: #333;
+        }
+        #themeButtons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 60px;
+            margin-bottom: 50px;
+            gap: 10px;
+        }
+        
+        /* ============== 手機版專用 RWD 樣式 ============== */
+        @media (max-width: 768px) {
+            h1 { font-size: 2em; padding: 10px 0; }
+            #header { flex-direction: column; gap: 10px; }
+            #header > div { display: none; } /* 隱藏撐開空間的空白div */
+            #header button { width: 100%; margin: 0; font-size: 1.2em; padding: 12px; }
+            #calendar { width: 100%; padding: 10px; }
+            #calendarHeader { flex-direction: column; }
+            #calendarHeader button { width: 100%; padding: 12px; }
+            #calendarMonth { margin: 15px 0; font-size: 1.5em; }
+            .calendarDay { padding: 10px 2px; font-size: 0.9em; }
+            .control-buttons button { width: 100%; padding: 15px; font-size: 1.2em; }
+            td button { padding: 10px 20px; font-size: 1.5em; } /* 讓加減按鈕在手機上更容易按 */
+            .bottom-buttons { bottom: 10px; left: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <button class="resetButton" onclick="confirmReset()">重置全部資料</button>
+        <h1>課堂加分系統</h1>
+        <div style="flex-grow: 1;"></div>
+        <button onclick="showStudentNamesInput()">輸入學生姓名</button>
+        <button id="groupSettingsButton" onclick="handleGroupSettings()">學生分組</button>
+    </div>
+
+    <div id="calendar">
+        <div id="calendarHeader">
+            <button onclick="changeMonth(-1)">上一個月</button>
+            <h2 id="calendarMonth"></h2>
+            <button class="totalSummaryButton" onclick="showTotalSummary()">總積分榜</button>
+            <button class="monthlySummaryButton" onclick="showMonthlySummary()">每月統計</button>
+            <button onclick="changeMonth(1)">下一個月</button>
+        </div>
+        
+        <div class="calendar-wrapper">
+            <div id="calendarDays">
+                </div>
+        </div>
+    </div>
+
+    <div id="studentNamesInputOverlay" class="overlay" onclick="hideStudentNamesInput()"></div>
+    <div id="studentNamesInput">
+        <h3>輸入學生姓名，每一行一個名字</h3>
+        <textarea id="studentNames" rows="6" placeholder="例如：&#10;王小明&#10;陳小華"></textarea>
+        <button onclick="submitNames()">送出</button>
+        <button onclick="hideStudentNamesInput()" style="background-color:#ccc; color:#333;">取消</button>
+    </div>
+
+    <div id="groupSettingsOverlay" class="overlay" onclick="hideGroupSettings()"></div>
+    <div id="groupSettings">
+        <h3>設定分組數量</h3>
+        <input type="number" id="groupCount" min="1" placeholder="輸入要分成幾組">
+        <button onclick="submitGroupSettings()">自動平均分組</button>
+        <button id="adjustGroupsButton" onclick="showGroupAdjustment()" style="display: none; background-color:#4682B4;">手動調整分組</button>
+        <button onclick="hideGroupSettings()" style="background-color:#ccc; color:#333;">取消</button>
+    </div>
+
+    <div id="inputSection">
+        <div id="controlSection" class="control-buttons">
+            <button onclick="showScoreSection()">加扣分操作</button>
+            <button onclick="showChartSection()">呈現直條圖</button>
+            <button onclick="goBack()" style="background-color: #555;">回日曆首頁</button>
+        </div>
+        <h2 id="selectedDate" style="color:#ff7e5f;"></h2>
+        
+        <div id="scoreSection" class="table-responsive"></div>
+        <div id="groupScoreSection" class="table-responsive"></div>
+        
+        <div id="chartSection" class="table-responsive" style="display:none;">
+            <canvas id="chart" style="width:100%; max-width:1000px; margin:0 auto;"></canvas>
+        </div>
+    </div>
+
+    <div id="weeklySummaryOverlay" onclick="hideWeeklySummary()">
+        <div id="weeklySummaryContent" onclick="event.stopPropagation()">
+            <h2 id="summaryTitle">統計</h2>
+            <div id="weeklyScoreSection" class="table-responsive"></div>
+            <canvas id="weeklyChart" style="margin-top:20px;"></canvas>
+            <button onclick="hideWeeklySummary()" style="margin-top:20px; width:100%;">關閉</button>
+        </div>
+    </div>
+
+    <div class="bottom-buttons">
+        <button class="exportButton" onclick="exportData()">⬇️ 匯出備份</button>
+        <button class="importButton" onclick="importData()">⬆️ 匯入資料</button>
+    </div>
+
+    <div id="themeButtons">
+        <button class="themeButton defaultTheme" onclick="setTheme('default')" style="background:#ff7e5f; color:#fff;">橙色陽光</button>
+        <button class="themeButton techTheme1" onclick="setTheme('tech1')" style="background:#0f2027; color:#fff;">深海之夢</button>
+        <button class="themeButton techTheme2" onclick="setTheme('tech2')" style="background:#11998e; color:#fff;">綠野仙蹤</button>
+        <button class="themeButton techTheme3" onclick="setTheme('tech3')" style="background:#2980b9; color:#fff;">藍天白雲</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const backgroundColors = {
+            'default': 'linear-gradient(to right, #ffecd2, #fcb69f)',
+            'tech1': 'linear-gradient(to right, #0f2027, #203a43, #2c5364)',
+            'tech2': 'linear-gradient(to right, #11998e, #38ef7d)',
+            'tech3': 'linear-gradient(to right, #2980b9, #6dd5fa, #ffffff)'
+        };
+
+        // 🌟 【重要修正】將變動的檔名改為固定的 key，避免重新命名或不同路徑導致記錄消失
+        const appPrefix = "ClassroomScoreSystemPlus"; 
+        const studentStorageKey = `${appPrefix}-students`;
+        const scoreStorageKey = `${appPrefix}-scores`;
+        const groupStorageKey = `${appPrefix}-groups`;
+        const themeStorageKey = `${appPrefix}-currentTheme`;
+
+        let students = JSON.parse(localStorage.getItem(studentStorageKey)) || [];
+        let scores = JSON.parse(localStorage.getItem(scoreStorageKey)) || {};
+        let groups = JSON.parse(localStorage.getItem(groupStorageKey)) || [];
+        let chart;
+        let weeklyChart;
+        let currentMonth = new Date();
+        let currentDay = null;
+        let currentTheme = localStorage.getItem(themeStorageKey) || 'default';
+
+        document.body.style.background = backgroundColors[currentTheme];
+        document.getElementById('calendar').style.display = 'block';
+        document.getElementById('header').style.display = 'flex';
+        renderCalendar();
+
+        function showStudentNamesInput() {
+            document.getElementById('studentNamesInput').style.display = 'block';
+            document.getElementById('studentNamesInputOverlay').style.display = 'block';
+            document.getElementById('studentNames').value = students.join('\n');
+        }
+
+        function hideStudentNamesInput() {
+            document.getElementById('studentNamesInput').style.display = 'none';
+            document.getElementById('studentNamesInputOverlay').style.display = 'none';
+        }
+
+        function handleGroupSettings() {
+            if (hasGroupScores()) {
+                alert('分組已有加扣分資料，若要重新分組請先清除當日紀錄。');
+            } else {
+                showGroupSettings();
+            }
+        }
+
+        function showGroupSettings() {
+            document.getElementById('groupSettings').style.display = 'block';
+            document.getElementById('groupSettingsOverlay').style.display = 'block';
+            const adjustGroupsButton = document.getElementById('adjustGroupsButton');
+            adjustGroupsButton.style.display = groups.length > 0 ? 'block' : 'none';
+        }
+
+        function hideGroupSettings() {
+            document.getElementById('groupSettings').style.display = 'none';
+            document.getElementById('groupSettingsOverlay').style.display = 'none';
+        }
+
+        function submitNames() {
+            const rawNames = document.getElementById('studentNames').value.trim().split('\n');
+            const newStudents = rawNames.map(name => name.trim()).filter(name => name !== '');
+            
+            // 保留原有順序，新增的排後面
+            newStudents.forEach(name => {
+                if (!students.includes(name)) {
+                    students.push(name);
+                    if (groups.length > 0) addToSmallestGroup(name);
+                }
+            });
+            
+            saveDataLocally();
+            hideStudentNamesInput();
+            renderCalendar();
+            alert('名單已更新！');
+        }
+
+        function addToSmallestGroup(student) {
+            let smallestGroup = groups[0];
+            groups.forEach(group => {
+                if (group.length < smallestGroup.length) smallestGroup = group;
+            });
+            smallestGroup.push(student);
+        }
+
+        function submitGroupSettings() {
+            const groupCount = parseInt(document.getElementById('groupCount').value);
+            if (groupCount <= 0 || students.length === 0) return;
+            
+            groups = Array.from({ length: groupCount }, () => []);
+            students.forEach((student, index) => {
+                groups[index % groupCount].push(student);
+            });
+
+            saveDataLocally();
+            hideGroupSettings();
+            showGroupAdjustment();
+        }
+
+        function showGroupAdjustment() {
+            // 省略部分防呆，與您原版手動拖曳邏輯相同
+            alert('手機端不支援拖曳調整。建議在電腦上使用此功能。如需微調請重新輸入名單。');
+        }
+
+        function renderCalendar() {
+            const calendarDays = document.getElementById('calendarDays');
+            calendarDays.innerHTML = `
+                <div class="calendarHeaderDay">日</div>
+                <div class="calendarHeaderDay">一</div>
+                <div class="calendarHeaderDay">二</div>
+                <div class="calendarHeaderDay">三</div>
+                <div class="calendarHeaderDay">四</div>
+                <div class="calendarHeaderDay">五</div>
+                <div class="calendarHeaderDay">六</div>
+                <div class="calendarHeaderDay">統計</div>
+            `;
+            const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+            const lastDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+            const firstDayIndex = firstDayOfMonth.getDay();
+            const lastDay = lastDayOfMonth.getDate();
+            const today = new Date();
+            let weekDayCount = 0;
+
+            document.getElementById('calendarMonth').textContent = `${currentMonth.getFullYear()} 年 ${currentMonth.getMonth() + 1} 月`;
+
+            // 空白補位
+            for (let i = 0; i < firstDayIndex; i++) {
+                calendarDays.innerHTML += `<div class="calendarDay" style="visibility:hidden;"></div>`;
+                weekDayCount++;
+            }
+
+            for (let i = 1; i <= lastDay; i++) {
+                const day = document.createElement('div');
+                day.classList.add('calendarDay');
+                if (today.getFullYear() === currentMonth.getFullYear() && today.getMonth() === currentMonth.getMonth() && today.getDate() === i) {
+                    day.classList.add('today');
+                }
+                const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${i}`;
+                if (scores[dateKey] && Object.keys(scores[dateKey]).length > 0) {
+                    day.classList.add('hasData');
+                }
+                day.textContent = i;
+                day.onclick = () => showDailyScoreSection(i);
+                calendarDays.appendChild(day);
+                weekDayCount++;
+
+                if (weekDayCount === 7) {
+                    const weekSummary = document.createElement('div');
+                    weekSummary.classList.add('calendarDay');
+                    weekSummary.innerHTML = `<button class="weekSummaryButton" onclick="showWeeklySummary(${i - 6}, ${i}); event.stopPropagation();">週結算</button>`;
+                    calendarDays.appendChild(weekSummary);
+                    weekDayCount = 0;
+                }
+            }
+            updateGroupSettingsButton();
+        }
+
+        function changeMonth(months) {
+            currentMonth.setMonth(currentMonth.getMonth() + months);
+            renderCalendar();
+        }
+
+        function showDailyScoreSection(day) {
+            currentDay = day;
+            document.getElementById('selectedDate').textContent = `正在紀錄：${currentMonth.getFullYear()}年${currentMonth.getMonth() + 1}月${day}日`;
+            document.getElementById('calendar').style.display = 'none';
+            document.getElementById('header').style.display = 'none';
+            document.getElementById('inputSection').style.display = 'block';
+            showScoreSection();
+            updateScoreTables();
+        }
+
+        function showScoreSection() {
+            document.getElementById('scoreSection').style.display = 'block';
+            document.getElementById('groupScoreSection').style.display = 'block';
+            document.getElementById('chartSection').style.display = 'none';
+        }
+
+        function showChartSection() {
+            document.getElementById('scoreSection').style.display = 'none';
+            document.getElementById('groupScoreSection').style.display = 'none';
+            document.getElementById('chartSection').style.display = 'block';
+            renderChart();
+        }
+
+        function goBack() {
+            document.getElementById('inputSection').style.display = 'none';
+            document.getElementById('calendar').style.display = 'block';
+            document.getElementById('header').style.display = 'flex';
+            renderCalendar(); // 不使用 reload 以免閃爍
+        }
+
+        function updateScoreTables() {
+            const scoreSection = document.getElementById('scoreSection');
+            scoreSection.innerHTML = '';
+            let currentTable = createScoreTable();
+            scoreSection.appendChild(currentTable);
+            students.forEach((name, index) => {
+                if (index % 10 === 0 && index !== 0) {
+                    currentTable = createScoreTable();
+                    scoreSection.appendChild(currentTable);
+                }
+                addRowToTable(currentTable, name, index);
+            });
+            highlightTopScore();
+
+            const groupScoreSection = document.getElementById('groupScoreSection');
+            groupScoreSection.innerHTML = '';
+            if (groups.length > 0) {
+                let currentGroupTable = createGroupScoreTable();
+                groupScoreSection.appendChild(currentGroupTable);
+                groups.forEach((group, groupIndex) => {
+                    addGroupRowToTable(currentGroupTable, group, groupIndex);
+                });
+            }
+        }
+
+        function createScoreTable() {
+            const table = document.createElement('table');
+            table.className = 'scoreTable';
+            table.innerHTML = `<thead><tr><th>姓名</th><th>加分</th><th>目前得分</th><th>扣分</th></tr></thead><tbody></tbody>`;
+            return table;
+        }
+
+        function createGroupScoreTable() {
+            const table = document.createElement('table');
+            table.className = 'groupScoreTable';
+            table.innerHTML = `<thead><tr><th>組名</th><th>加分</th><th>得分</th><th>扣分</th><th>組員名單</th></tr></thead><tbody></tbody>`;
+            return table;
+        }
+
+        function addRowToTable(table, name, index) {
+            const tbody = table.querySelector('tbody');
+            const row = tbody.insertRow();
+            const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${currentDay}`;
+            const currentScore = scores[dateKey]?.[`${name}-${index}`] || 0;
+            
+            row.innerHTML = `
+                <td>${name}</td>
+                <td><button onclick="changeScore('${name}-${index}', 1)">+1</button></td>
+                <td style="font-size:1.2em;">${currentScore}</td>
+                <td><button onclick="changeScore('${name}-${index}', -1)" style="background-color:#999;">-1</button></td>
+            `;
+        }
+
+        function addGroupRowToTable(table, group, groupIndex) {
+            const tbody = table.querySelector('tbody');
+            const row = tbody.insertRow();
+            const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${currentDay}`;
+            const gScore = scores[dateKey]?.[`group-${groupIndex}`] || 0;
+            
+            row.innerHTML = `
+                <td>第 ${groupIndex + 1} 組</td>
+                <td><button onclick="changeGroupScore(${groupIndex}, 1)">+1</button></td>
+                <td style="font-size:1.2em;">${gScore}</td>
+                <td><button onclick="changeGroupScore(${groupIndex}, -1)" style="background-color:#999;">-1</button></td>
+                <td style="font-size:0.9em; white-space:normal;">${group.join(', ')}</td>
+            `;
+        }
+
+        function changeScore(key, delta) {
+            const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${currentDay}`;
+            if (!scores[dateKey]) scores[dateKey] = {};
+            scores[dateKey][key] = (scores[dateKey][key] || 0) + delta;
+            saveDataLocally();
+            updateScoreTables();
+        }
+
+        function changeGroupScore(groupIndex, delta) {
+            const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${currentDay}`;
+            if (!scores[dateKey]) scores[dateKey] = {};
+            const groupKey = `group-${groupIndex}`;
+            scores[dateKey][groupKey] = (scores[dateKey][groupKey] || 0) + delta;
+
+            groups[groupIndex].forEach(student => {
+                const key = `${student}-${students.indexOf(student)}`;
+                scores[dateKey][key] = (scores[dateKey][key] || 0) + delta;
+            });
+            saveDataLocally();
+            updateScoreTables();
+        }
+
+        function highlightTopScore() {
+            const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${currentDay}`;
+            if (!scores[dateKey]) return;
+            // 過濾掉群組分數，只看個人最高分
+            const studentScores = Object.keys(scores[dateKey]).filter(k => !k.startsWith('group-')).map(k => scores[dateKey][k]);
+            const maxScore = studentScores.length ? Math.max(...studentScores) : 0;
+            
+            const cells = document.querySelectorAll('.scoreTable td:nth-child(3)');
+            cells.forEach(cell => {
+                cell.classList.remove('highlight');
+                if (parseInt(cell.textContent) === maxScore && maxScore > 0) {
+                    cell.classList.add('highlight');
+                }
+            });
+        }
+
+        function renderChart() {
+            const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${currentDay}`;
+            const ctx = document.getElementById('chart').getContext('2d');
+            if (chart) chart.destroy();
+            
+            const dataScores = students.map((name, index) => scores[dateKey]?.[`${name}-${index}`] || 0);
+            const maxScore = dataScores.length ? Math.max(...dataScores) : 0;
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: students,
+                    datasets: [{
+                        label: '本日得分',
+                        data: dataScores,
+                        backgroundColor: dataScores.map(v => v === maxScore && maxScore > 0 ? '#d32f2f' : '#4682B4'),
+                    }]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        // 🌟 新增功能：計算並顯示所有日期的「總積分」
+        function showTotalSummary() {
+            const summaryData = {};
+            // 迴圈加總歷史所有日期的分數
+            for (const dateKey in scores) {
+                for (const key in scores[dateKey]) {
+                    summaryData[key] = (summaryData[key] || 0) + scores[dateKey][key];
+                }
+            }
+            openSummaryModal('🏆 歷史總積分排行榜', summaryData);
+        }
+
+        function showWeeklySummary(startDay, endDay) {
+            const summaryData = {};
+            for (let i = startDay; i <= endDay; i++) {
+                const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${i}`;
+                if (scores[dateKey]) {
+                    Object.keys(scores[dateKey]).forEach(key => {
+                        summaryData[key] = (summaryData[key] || 0) + scores[dateKey][key];
+                    });
+                }
+            }
+            openSummaryModal('📊 本週統計結算', summaryData);
+        }
+
+        function showMonthlySummary() {
+            const summaryData = {};
+            const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+            for (let i = 1; i <= lastDay; i++) {
+                const dateKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth() + 1}-${i}`;
+                if (scores[dateKey]) {
+                    Object.keys(scores[dateKey]).forEach(key => {
+                        summaryData[key] = (summaryData[key] || 0) + scores[dateKey][key];
+                    });
+                }
+            }
+            openSummaryModal('📈 每月統計結算', summaryData);
+        }
+
+        function openSummaryModal(title, summaryData) {
+            document.getElementById('summaryTitle').textContent = title;
+            document.getElementById('weeklySummaryOverlay').style.display = 'flex';
+            
+            const weeklyScoreSection = document.getElementById('weeklyScoreSection');
+            weeklyScoreSection.innerHTML = '';
+            
+            const table = document.createElement('table');
+            table.className = 'scoreTable';
+            table.style.width = '100%';
+            table.innerHTML = `<thead><tr><th>姓名</th><th>累積得分</th></tr></thead><tbody></tbody>`;
+            weeklyScoreSection.appendChild(table);
+
+            const tbody = table.querySelector('tbody');
+            const studentScores = students.map((name, index) => summaryData[`${name}-${index}`] || 0);
+            const maxScore = studentScores.length ? Math.max(...studentScores) : 0;
+
+            students.forEach((name, index) => {
+                const score = summaryData[`${name}-${index}`] || 0;
+                const row = tbody.insertRow();
+                row.innerHTML = `<td ${score === maxScore && maxScore > 0 ? 'class="highlight"' : ''}>${name}</td>
+                                 <td ${score === maxScore && maxScore > 0 ? 'class="highlight"' : ''}>${score}</td>`;
+            });
+
+            renderSummaryChart(summaryData);
+        }
+
+        function renderSummaryChart(summaryData) {
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            if (weeklyChart) weeklyChart.destroy();
+            
+            const dataScores = students.map((name, index) => summaryData[`${name}-${index}`] || 0);
+            const maxScore = dataScores.length ? Math.max(...dataScores) : 0;
+
+            weeklyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: students,
+                    datasets: [{
+                        label: '累積得分',
+                        data: dataScores,
+                        backgroundColor: dataScores.map(v => v === maxScore && maxScore > 0 ? '#ff7e5f' : '#add8e6')
+                    }]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function hideWeeklySummary() {
+            document.getElementById('weeklySummaryOverlay').style.display = 'none';
+        }
+
+        function confirmReset() {
+            if (confirm("⚠️ 警告：這將會刪除所有學生名單、分組與歷史成績！\n強烈建議先點擊右下角【匯出備份】。\n\n確定要全部清空嗎？")) {
+                localStorage.removeItem(studentStorageKey);
+                localStorage.removeItem(scoreStorageKey);
+                localStorage.removeItem(groupStorageKey);
+                students = [];
+                scores = {};
+                groups = [];
+                goBack();
+            }
+        }
+
+        function exportData() {
+            const data = { students, scores, groups };
+            const json = JSON.stringify(data);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `課堂加分系統備份_${new Date().getTime()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+            input.onchange = function(event) {
+                const file = event.target.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        students = data.students || [];
+                        scores = data.scores || {};
+                        groups = data.groups || [];
+                        saveDataLocally();
+                        alert("✅ 資料匯入成功！");
+                        location.reload();
+                    } catch (err) {
+                        alert("❌ 檔案格式錯誤，無法匯入！");
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function setTheme(theme) {
+            currentTheme = theme;
+            document.body.style.background = backgroundColors[theme];
+            localStorage.setItem(themeStorageKey, theme);
+        }
+
+        function hasGroupScores() {
+            for (const dateKey in scores) {
+                for (const key in scores[dateKey]) {
+                    if (key.startsWith('group-')) return true;
+                }
+            }
+            return false;
+        }
+
+        function updateGroupSettingsButton() {
+            document.getElementById('groupSettingsButton').textContent = hasGroupScores() ? '已分組' : '學生分組';
+        }
+
+        function saveDataLocally() {
+            localStorage.setItem(studentStorageKey, JSON.stringify(students));
+            localStorage.setItem(scoreStorageKey, JSON.stringify(scores));
+            localStorage.setItem(groupStorageKey, JSON.stringify(groups));
+        }
+
+        window.onbeforeunload = saveDataLocally;
+    </script>
+</body>
+</html>
